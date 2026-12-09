@@ -1,0 +1,13 @@
+{
+  "chromium": {
+    "repository": "https://chromium.googlesource.com/chromium/src.git",
+    "version": "159.0.8154.59",
+    "revision": "feb46ee808abee961e9321277b70b55697d3f8ad"
+  },
+  "depot_tools": "https://chromium.googlesource.com/chromium/tools/depot_tools.git",
+  "root": {
+    "source": "https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt",
+    "der_sha256": "d26d2d0231b7c39f92cc738512ba54103519e4405d68b5bd703e9788ca8ecf31",
+    "spki_sha256": "02b8220c070728db771d9ac59e54521c4eddad21a783bb26cfdf19c1db0fae37"
+  }
+}

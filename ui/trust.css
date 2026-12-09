@@ -1,0 +1,10 @@
+:root { color-scheme: light dark; font: 1rem system-ui, sans-serif; }
+* { box-sizing: border-box; }
+main { max-width: 45rem; margin: 2rem auto; padding: 0 1rem; }
+fieldset, section { margin: 1.25rem 0; padding: 0.875rem; border: 1px solid GrayText; border-radius: .6rem; }
+section h2 { margin-top: 0; }
+textarea, input[type="file"] { display: block; width: 100%; margin: .5rem 0; }
+textarea { font: 1rem monospace; }
+code, li { overflow-wrap: anywhere; }
+button { font: inherit; padding: .35rem .7rem; }
+a[href] { color: LinkText; }

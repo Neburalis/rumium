@@ -1,0 +1,5 @@
+/checkout/
+/depot_tools/
+/out/
+__pycache__/
+.DS_Store

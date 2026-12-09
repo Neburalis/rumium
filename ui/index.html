@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rumium — доверенные домены</title>
+<link rel="stylesheet" href="trust.css">
+<script type="module" src="trust.js"></script>
+<main>
+  <h1>Доверенные домены</h1>
+  <p>Rumium может дополнительно доверять корню <strong>Russian Trusted Root CA</strong>
+    только для указанных DNS-имён. Точные имена не включают их поддомены.
+    Для всех остальных сайтов действуют обычные правила Chromium.</p>
+  <p><small>Отпечаток SHA‑256: <code id="fingerprint"></code></small></p>
+  <fieldset id="settings" disabled>
+    <legend>Настройки профиля</legend>
+    <label><input type="checkbox" id="preset"> Использовать список разработчиков</label>
+    <ul id="preset-list"></ul>
+    <label for="hosts">Ваши домены — по одному имени на строку</label>
+    <textarea id="hosts" rows="7" spellcheck="false" autocomplete="off"
+              autocapitalize="none" placeholder="service.example.ru"></textarea>
+    <button type="button" id="review">Проверить изменения</button>
+  </fieldset>
+  <fieldset id="transfer" disabled>
+    <legend>Импорт и экспорт</legend>
+    <label for="import-file">Выбрать файл JSON для предварительного просмотра</label>
+    <input type="file" id="import-file" accept=".json,application/json">
+    <a id="export" download="rumium-trust-v1.json">Скачать сохранённые настройки</a>
+  </fieldset>
+  <section id="preview" hidden aria-labelledby="preview-title">
+    <h2 id="preview-title">Проверка перед сохранением</h2>
+    <p id="plan"></p>
+    <p>Проверьте имена: для этих сайтов браузер сможет принимать сертификаты от дополнительного УЦ.</p>
+    <ul id="effective-hosts"></ul>
+    <button type="button" id="apply">Сохранить</button>
+    <button type="button" id="cancel">Отмена</button>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+</html>
