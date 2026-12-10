@@ -1,0 +1,16 @@
+target_os = "ios"
+target_cpu = "arm64"
+target_environment = "device"
+use_blink = false
+is_debug = false
+is_component_build = false
+symbol_level = 0
+ios_enable_code_signing = false
+ios_app_bundle_id_prefix = "io.github.neburalis"
+ios_chromium_bundle_id = "io.github.neburalis.rumium"
+ios_enable_share_extension = false
+ios_enable_open_extension = false
+ios_enable_credential_provider_extension = false
+ios_enable_intents_extension = false
+ios_enable_widget_kit_extension = false
+ios_enable_push_notification_service_extension = false

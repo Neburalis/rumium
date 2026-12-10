@@ -83,7 +83,7 @@ def edits():
                      '\n    std::vector<std::string> rumium_exact_hosts;\n'))
     add('net/BUILD.gn',
         insert_after('    "cert/root_cert_list_generated.h",\n',
-                     '    "cert/rumium_host.h",\n    "cert/rumium_root.h",\n'))
+                     '    "cert/rumium_host.h",\n    "cert/rumium_settings.h",\n    "cert/rumium_root.h",\n'))
     add('net/cert/cert_verify_proc_builtin.cc',
         insert_after('#include "net/cert/require_ct_delegate.h"\n',
                      '#include "net/cert/rumium_host.h"\n'

@@ -1,0 +1,139 @@
+--- a/ios/web/security/crw_cert_verification_controller.mm
++++ b/ios/web/security/crw_cert_verification_controller.mm
+@@ -5,6 +5,8 @@
+ #import "ios/web/security/crw_cert_verification_controller.h"
+ 
+ #import <memory>
++#import "ios/web/security/rumium_ios_settings.h"
++#import "ios/web/security/rumium_ios_trust.h"
+ 
+ #import "base/apple/foundation_util.h"
+ #import "base/check_op.h"
+@@ -30,6 +32,7 @@
+ using web::WebThread;
+ 
+ @interface CRWCertVerificationController () {
++  std::vector<std::string> _rumiumHosts;
+   // Used to remember user exceptions to invalid certs.
+   scoped_refptr<web::CertificatePolicyCache> _certPolicyCache;
+ }
+@@ -58,8 +61,9 @@
+ // be null and will be called on UI thread or never be called if the worker task
+ // can't start or complete. Must be called on UI thread.
+ - (void)verifyTrust:(base::apple::ScopedCFTypeRef<SecTrustRef>)trust
++               host:(NSString*)host
+     completionHandler:
+-        (void (^)(SecTrustResultType,
++        (void (^)(SecTrustResultType, bool,
+                   base::apple::ScopedCFTypeRef<CFErrorRef>))completionHandler;
+ 
+ // Returns cert accept policy for the given SecTrust result. `trustResult` must
+@@ -81,6 +85,7 @@
+   DCHECK_CURRENTLY_ON(WebThread::UI);
+   self = [super init];
+   if (self) {
++    _rumiumHosts = rumium::LaunchHosts(browserState);
+     _certPolicyCache =
+         web::BrowserState::GetCertificatePolicyCache(browserState);
+   }
+@@ -94,10 +99,14 @@
+   DCHECK_CURRENTLY_ON(WebThread::UI);
+   DCHECK(completionHandler);
+ 
+-  [self verifyTrust:trust
+-      completionHandler:^(SecTrustResultType trustResult,
++  [self verifyTrust:trust host:host
++      completionHandler:^(SecTrustResultType trustResult, bool rumiumTrusted,
+                           base::apple::ScopedCFTypeRef<CFErrorRef> trustError) {
+         DCHECK_CURRENTLY_ON(WebThread::UI);
++        if (rumiumTrusted) {
++          completionHandler(web::CERT_ACCEPT_POLICY_RUMIUM, net::CertStatus());
++          return;
++        }
+         if (trustResult == kSecTrustResultProceed ||
+             trustResult == kSecTrustResultUnspecified) {
+           completionHandler(web::CERT_ACCEPT_POLICY_ALLOW, net::CertStatus());
+@@ -117,9 +126,10 @@
+   DCHECK_CURRENTLY_ON(WebThread::UI);
+   DCHECK(completionHandler);
+ 
+-  [self verifyTrust:trust
+-      completionHandler:^(SecTrustResultType trustResult,
++  [self verifyTrust:trust host:host
++      completionHandler:^(SecTrustResultType trustResult, bool rumiumTrusted,
+                           base::apple::ScopedCFTypeRef<CFErrorRef> trustError) {
++        if (rumiumTrusted) trustResult = kSecTrustResultUnspecified;
+         web::SecurityStyle securityStyle =
+             web::GetSecurityStyleFromTrustResult(trustResult);
+ 
+@@ -191,11 +201,13 @@
+ }
+ 
+ - (void)verifyTrust:(base::apple::ScopedCFTypeRef<SecTrustRef>)trust
++               host:(NSString*)host
+     completionHandler:
+-        (void (^)(SecTrustResultType,
++        (void (^)(SecTrustResultType, bool,
+                   base::apple::ScopedCFTypeRef<CFErrorRef>))completionHandler {
+   DCHECK_CURRENTLY_ON(WebThread::UI);
+   DCHECK(completionHandler);
++  const bool allowRoot = host && rumium::PermitsHost(_rumiumHosts, base::SysNSStringToUTF8(host));
+   // SecTrustEvaluate performs trust evaluation synchronously, possibly making
+   // network requests. The UI thread should not be blocked by that operation.
+   base::ThreadPool::PostTask(
+@@ -246,8 +258,14 @@
+         // WebThread::UI with BLOCK_SHUTDOWN once shutdown behaviors are
+         // supported on the UI thread. BLOCK_SHUTDOWN is necessary because
+         // WKWebView throws an exception if the completion handler doesn't run.
++        const bool rumiumTrusted = allowRoot && !isTrusted && trustMatch &&
++            trustResult == kSecTrustResultRecoverableTrustFailure && trustError &&
++            CFEqual(CFErrorGetDomain(trustError.get()), kCFErrorDomainOSStatus) &&
++            (CFErrorGetCode(trustError.get()) == errSecNotTrusted ||
++             CFErrorGetCode(trustError.get()) == errSecCreateChainFailed) &&
++            rumium::VerifyRoot(trust.get(), host);
+         dispatch_async(dispatch_get_main_queue(), ^{
+-          completionHandler(trustResult, trustError);
++          completionHandler(trustResult, rumiumTrusted, trustError);
+         });
+       }));
+ }
+--- a/ios/web/security/crw_cert_verification_controller.h
++++ b/ios/web/security/crw_cert_verification_controller.h
+@@ -32,6 +32,7 @@
+   CERT_ACCEPT_POLICY_RECOVERABLE_ERROR_ACCEPTED_BY_USER,
+   // The cert is valid. Caller should proceed with the load.
+   CERT_ACCEPT_POLICY_ALLOW,
++  CERT_ACCEPT_POLICY_RUMIUM,
+ };
+ 
+ // Completion handler called by decideLoadPolicyForTrust:host:completionHandler.
+--- a/ios/web/navigation/crw_wk_navigation_handler.mm
++++ b/ios/web/navigation/crw_wk_navigation_handler.mm
+@@ -1890,7 +1890,8 @@
+            completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition,
+                                        NSURLCredential*))completionHandler {
+   SecTrustRef trust = challenge.protectionSpace.serverTrust;
+-  if (policy == web::CERT_ACCEPT_POLICY_RECOVERABLE_ERROR_ACCEPTED_BY_USER) {
++  if (policy == web::CERT_ACCEPT_POLICY_RUMIUM ||
++      policy == web::CERT_ACCEPT_POLICY_RECOVERABLE_ERROR_ACCEPTED_BY_USER) {
+     // Cert is invalid, but user agreed to proceed, override default behavior.
+     completionHandler(NSURLSessionAuthChallengeUseCredential,
+                       [NSURLCredential credentialForTrust:trust]);
+--- a/ios/chrome/browser/webui/ui_bundled/chrome_web_ui_ios_controller_factory.mm
++++ b/ios/chrome/browser/webui/ui_bundled/chrome_web_ui_ios_controller_factory.mm
+@@ -62,6 +62,7 @@
+ #import "ios/chrome/browser/webui/ui_bundled/user_actions_ui.h"
+ #import "ios/chrome/browser/webui/ui_bundled/userdefaults_internals_ui.h"
+ #import "ios/chrome/browser/webui/ui_bundled/version_ui.h"
++#import "ios/chrome/browser/webui/ui_bundled/rumium_ios_ui.h"
+ #import "ios/chrome/common/channel_info.h"
+ #import "ios/components/webui/sync_internals/sync_internals_ui.h"
+ #import "ios/components/webui/web_ui_url_constants.h"
+@@ -219,6 +220,7 @@
+       GetChannel() != Channel::STABLE) {
+     return &NewWebUIIOS<UserDefaultsInternalsUI>;
+   }
++  if (url_host == "rumium") return &NewWebUIIOS<rumium::TrustUI>;
+   if (url_host == kChromeUIVersionHost) {
+     return &NewWebUIIOS<VersionUI>;
+   }
