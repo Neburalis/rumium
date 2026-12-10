@@ -69,5 +69,5 @@ test('an import only changes exported settings after confirmation', async () => 
   assert.equal(applyCount, 1);
   assert.equal(get('preset').checked, true);
   assert.equal(await exportSettings(), importedJSON);
-  assert.match(get('status').textContent, /запустите браузер/);
+  assert.match(get('status').textContent, /Перезапуск не нужен/);
 });
