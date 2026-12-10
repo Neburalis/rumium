@@ -32,17 +32,7 @@ inline constexpr char kWebUIHost[] = "rumium";
 
 class TrustMessageHandler final : public content::WebUIMessageHandler {
  public:
-  void RegisterMessages() override {
-    web_ui()->RegisterMessageCallback(
-        "rumiumGet", base::BindRepeating(&TrustMessageHandler::Get,
-                                         base::Unretained(this)));
-    web_ui()->RegisterMessageCallback(
-        "rumiumPreview", base::BindRepeating(&TrustMessageHandler::Validate,
-                                             base::Unretained(this), false));
-    web_ui()->RegisterMessageCallback(
-        "rumiumApply", base::BindRepeating(&TrustMessageHandler::Validate,
-                                           base::Unretained(this), true));
-  }
+  void RegisterMessages() override;
 
  private:
   Profile* GetProfile() {
@@ -134,9 +124,7 @@ class TrustUIConfig final : public content::DefaultWebUIConfig<TrustUI> {
  public:
   TrustUIConfig() : DefaultWebUIConfig(content::kChromeUIScheme, kWebUIHost) {}
 
-  bool IsWebUIEnabled(content::BrowserContext* context) override {
-    return IsEligibleProfile(Profile::FromBrowserContext(context));
-  }
+  bool IsWebUIEnabled(content::BrowserContext* context) override;
 };
 
 }  // namespace rumium

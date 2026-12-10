@@ -94,7 +94,7 @@ try {
     const saved = await sendWithPromise('rumiumApply', pending);
     clearPreview();
     useSavedSettings(saved);
-    $('status').textContent = 'Сохранено. Полностью закройте и заново запустите браузер, чтобы применить изменения.';
+    $('status').textContent = 'Сохранено. Перезапуск не нужен. Если сайт уже открыт, обновите его вкладку.';
   }));
   $('cancel').addEventListener('click', clearPreview);
 } catch (error) {

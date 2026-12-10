@@ -1,5 +1,6 @@
 /checkout/
 /depot_tools/
 /out/
+/.venv/
 __pycache__/
 .DS_Store
